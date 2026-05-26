@@ -124,6 +124,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .badge.act{background:rgba(92,199,192,.15);color:var(--cyan)}
 .rec-name{font-size:13px;font-weight:600;color:var(--text-bright)}
 .rec-desc{font-size:12.5px;color:var(--text-dim);line-height:1.5}
+.rec-detail{margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.rec-detail-row{display:flex;gap:8px;align-items:flex-start}
+.rec-detail-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;min-width:90px;padding-top:1px;flex-shrink:0}
+.rec-detail-label.sch{color:var(--blue-text)}
+.rec-detail-label.prob{color:var(--red-text)}
+.rec-detail-label.fix{color:var(--green-text)}
+.rec-detail-val{font-size:12.5px;color:var(--text);line-height:1.5}
 .rec-btns{margin-top:8px;display:flex;gap:8px}
 .btn{font-size:12px;padding:5px 14px;border-radius:6px;border:none;cursor:pointer;font-weight:600}
 .btn.pri{background:#2563eb;color:white}
@@ -253,19 +260,34 @@ async function s4(){
   nBtn.disabled=true;dots(3);
   addT('Generating datastream recommendations...');await w(1000);rmT();
   await add('<div class="alert err" style="margin-left:0;max-width:860px"><div class="alert-icon">⚠️</div><div class="alert-body"><div class="alert-title">Schedule Mismatch — 3 Datastreams</div><div class="alert-desc">These datastreams are scheduled far more frequently than their actual data change rate.</div></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="rec-name">Product_Catalog → Monthly</span></div><div class="rec-desc">Scheduled <code>Daily</code> but had <strong>zero data changes in 7 days</strong>. Product data updates during seasonal launches only.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">40 cr</div><div class="cost-det">Monthly × 1</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="rec-name">Product_Catalog</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Refresh set to <code>Daily</code> — runs once every 24 hours, ingesting from Cloud Storage. 30 refreshes/month.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Zero data changes detected in the last 7 days.</strong> Product catalog data is essentially static — SKUs, descriptions, and pricing are only updated during seasonal launches (~once per month). Every daily refresh processes 12K rows but finds nothing new, wasting the full credit cost each time.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Change schedule from <code>Daily</code> → <code>Monthly</code>. Trigger an ad-hoc refresh when catalog updates are published. This eliminates 29 empty refreshes per month.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30 runs</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">40 cr</div><div class="cost-det">Monthly × 1 run</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">96.7%</div><div class="cost-det g">1,160 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Apply Change</button><button class="btn sec">Dismiss</button></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="rec-name">Loyalty_Program → Weekly</span></div><div class="rec-desc">Scheduled <code>Daily</code> but data changes <strong>once per week</strong> (~12 records). Loyalty tiers recalculate on Sundays.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">160 cr</div><div class="cost-det">Weekly × 4</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="rec-name">Loyalty_Program</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Refresh set to <code>Daily</code> — ingests from Cloud Storage every 24 hours. 30 refreshes/month processing 340K rows each.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Data changes only once per week</strong> (~12 records on Sundays). Loyalty tier recalculations run as a Sunday batch job in the source system. The other 6 daily refreshes find zero new records — that\'s <strong>26 empty refreshes per month</strong> consuming credits for nothing.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Change schedule from <code>Daily</code> → <code>Weekly (Monday AM)</code>. This captures Sunday\'s tier recalculation once per week and eliminates all empty runs.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30 runs</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">160 cr</div><div class="cost-det">Weekly × 4 runs</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">86.7%</div><div class="cost-det g">1,040 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Apply Change</button><button class="btn sec">Dismiss</button></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge med">Medium</span><span class="rec-name">Purchase_History → Tue + Fri</span></div><div class="rec-desc">Scheduled <code>Daily</code> but meaningful deltas appear only <strong>2 days/week</strong> (Tue & Fri batch imports).</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">320 cr</div><div class="cost-det">2×/week × 8</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge med">Medium</span><span class="rec-name">Purchase_History</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Refresh set to <code>Daily</code> — ingests from Salesforce CRM every 24 hours. 30 refreshes/month processing 890K rows each.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Meaningful data arrives only 2 days per week</strong> (Tuesday and Friday) via batch POS imports. The other 5 daily refreshes return ~45 records or fewer — near-zero delta. Over a month, <strong>~20 out of 30 refreshes are effectively empty</strong>.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Change schedule from <code>Daily</code> → <code>Tue + Fri only</code>. Align refresh to the POS batch import cadence. Reduces from 30 to 8 refreshes/month with no data freshness impact.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,200 cr</div><div class="cost-det">Daily × 30 runs</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">320 cr</div><div class="cost-det">2×/week × 8 runs</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">73.3%</div><div class="cost-det g">880 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Apply Change</button><button class="btn sec">Dismiss</button></div></div>',300);
   await add('<div class="agent-row"><div class="agent-dot"></div><div class="agent-text">Datastream analysis complete. Now let me audit <strong>Calculated Insights, Segments, and Activations</strong> for additional savings using the official rate card.</div></div>',400);
@@ -285,14 +307,24 @@ async function s5(){
     '<tr><td>Campaign_ROI_Calc</td><td class="good">Batch</td><td>Daily</td><td>340K</td><td>153</td><td class="bad">⚠ Not used by any segment</td></tr>'+
     '</table><p style="font-size:12px;color:var(--text-dim);margin-top:6px">Total CI credits: <span class="inline-code red">2,857,046 /month</span>. Streaming CIs consume <strong>96.5%</strong> of budget.</p></div>',400);
   await add('<div class="alert err"><div class="alert-icon">🔴</div><div class="alert-body"><div class="alert-title">Critical: 2 Streaming CIs — 53x cost overhead</div><div class="alert-desc">Streaming mode costs <code>800 cr/1M rows</code> vs Batch at <code>15 cr/1M rows</code>. Neither LTV nor Churn requires sub-15-minute latency.</div></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge ci">CI</span><span class="rec-name">Switch both Streaming CIs to Batch Daily</span></div><div class="rec-desc">LTV is historical. Churn model runs daily. Streaming adds zero value for both.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">2,764,800 cr</div><div class="cost-det">2 × Streaming</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">2,160 cr</div><div class="cost-det">2 × Batch Daily</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge ci">CI</span><span class="rec-name">Customer_LTV_Score & Churn_Risk_Predictor</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Both CIs run in <code>Streaming</code> mode — processing continuously at <strong>800 credits per 1M rows</strong>. Each processes 2.4M rows ~720 times/month.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Streaming mode is 53x more expensive than Batch</strong> (800 vs 15 cr/1M rows). LTV is a historical metric derived from order history — it doesn\'t change in real-time. Churn risk is scored by a daily ML pipeline. Neither requires sub-15-minute latency, yet both are burning credits continuously as if they do.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Switch both from <code>Streaming</code> → <code>Batch Daily</code>. LTV recalculates once per day from order history. Churn model outputs land once per day. Batch daily at 15 cr/1M rows delivers identical business value.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">2,764,800 cr</div><div class="cost-det">2 × Streaming × 720 runs</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">2,160 cr</div><div class="cost-det">2 × Batch × 30 runs</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">99.9%</div><div class="cost-det g">2,762,640 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Apply Change</button><button class="btn sec">Dismiss</button></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge med">Medium</span><span class="badge ci">CI</span><span class="rec-name">AOV + Email_Engage → Daily refresh</span></div><div class="rec-desc">Both refresh hourly but downstream segments publish daily. 24x cost for no business impact.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">65,772 cr</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">2,741 cr</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge med">Medium</span><span class="badge ci">CI</span><span class="rec-name">Avg_Order_Value & Email_Engage_Score</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Both CIs run in <code>Batch Hourly</code> mode — 720 refreshes per month. AOV processes 890K rows; Email_Engage processes 5.2M rows per run.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Hourly refresh is 24x more expensive than daily</strong>, but the downstream segments consuming these CIs (<code>High_Value_Outdoor</code>, <code>Email_Reengagement</code>) only publish <strong>once per day</strong>. The 23 extra hourly refreshes between each daily segment publish are never used — wasted compute.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Switch both from <code>Hourly</code> → <code>Daily</code>. Schedule CI refresh to run 1 hour before the segment publish, ensuring fresh data is available when the segment evaluates.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">65,772 cr</div><div class="cost-det">720 runs × hourly</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">2,741 cr</div><div class="cost-det">30 runs × daily</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">95.8%</div><div class="cost-det g">63,031 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Apply Change</button><button class="btn sec">Dismiss</button></div></div>',300);
   nBtn.disabled=false;s=5;dots(5);
@@ -310,11 +342,23 @@ async function s6(){
     '<tr><td>VIP_Gold_Members</td><td>Daily</td><td>50M</td><td>28.9K</td><td class="warn">30,000</td><td class="warn">No activation target</td></tr>'+
     '</table></div>',400);
   await add('<div class="alert err"><div class="alert-icon">🔴</div><div class="alert-body"><div class="alert-title">Test_Segment_v2 burning 720,000 credits/month</div><div class="alert-desc">Hourly publish, scanning 50M rows to qualify <strong>312 records</strong> — 82% of your entire segmentation budget on a test segment.</div></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge seg">Seg</span><span class="rec-name">Deactivate Test_Segment_v2</span></div><div class="rec-desc">Test/dev segment left running in production. Scan efficiency: 0.001%.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Wasted</div><div class="cost-val bad">720,000 cr</div></div>'+
-    '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">100%</div><div class="cost-det g">720,000 cr saved</div></div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge seg">Seg</span><span class="rec-name">Test_Segment_v2</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Publish set to <code>Hourly</code> — runs 24 times per day, 720 times per month. Each run scans <strong>50M rows</strong> across the entire unified profile at 20 credits per 1M rows.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>This is a test/dev segment left running in production.</strong> It qualifies only 312 records out of 50M scanned — a scan efficiency of 0.001%. It has no activation target, no downstream journey, and no business consumer. Yet it consumes <strong>82% of your entire segmentation budget</strong> (720,000 out of 874,286 credits/month).</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val"><code>Deactivate immediately</code>. This is the single highest-impact quick win in the entire org. If the segment is needed for future testing, recreate it on-demand with a manual publish.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Currently Wasting</div><div class="cost-val bad">720,000 cr</div><div class="cost-det">720 runs × 50M rows × 20cr/1M</div></div>'+
+    '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">100%</div><div class="cost-det g">720,000 cr recovered</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Deactivate Now</button><button class="btn sec">Dismiss</button></div></div>',300);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">High</span><span class="badge seg">Seg</span><span class="rec-name">Deactivate Holiday_Promo_2025</span></div><div class="rec-desc">Campaign ended 5 months ago. Still publishing daily, scanning 50M rows for nothing.</div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">High</span><span class="badge seg">Seg</span><span class="rec-name">Holiday_Promo_2025</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Publish set to <code>Daily</code> — runs every 24 hours, scanning 50M rows per run. 30 refreshes/month.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>This campaign ended 5 months ago</strong> (December 2025). The segment is still publishing daily, scanning the full 50M-row dataset for a promotion that no longer exists. The activation target (<code>Holiday_to_SFMC</code>) feeds a Marketing Cloud journey that has been paused since January.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val"><code>Deactivate</code> the segment and its linked activation. If needed for historical analysis, convert to <code>Draft</code> status to preserve the definition without consuming credits.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Currently Wasting</div><div class="cost-val bad">30,000 cr</div><div class="cost-det">30 runs × 50M rows × 20cr/1M</div></div>'+
+    '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">100%</div><div class="cost-det g">30,000 cr recovered</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Deactivate</button><button class="btn sec">Keep as Draft</button></div></div>',200);
   nBtn.disabled=false;s=6;dots(6);
 }
@@ -329,9 +373,14 @@ async function s7(){
     '<tr><td>VIP_to_Meta_Ads</td><td>Meta Ads</td><td class="bad">Streaming</td><td>Continuous</td><td class="bad" style="font-weight:700">1,387,200</td><td class="bad">⚠ 160x overhead</td></tr>'+
     '<tr><td>Holiday_to_SFMC</td><td>Marketing Cloud</td><td class="good">Batch</td><td>Daily</td><td>14</td><td class="bad">⚠ Dormant target</td></tr>'+
     '</table></div>',400);
-  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge act">Act</span><span class="rec-name">VIP_to_Meta_Ads → Batch Daily</span></div><div class="rec-desc">Meta Custom Audience API processes uploads in batches anyway. Streaming at 1,600 cr/1M rows is pointless when batch at 10 cr/1M delivers the same result.</div>'+
-    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,387,200 cr</div><div class="cost-det">Streaming</div></div>'+
-    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">9 cr</div><div class="cost-det">Batch Daily</div></div>'+
+  await add('<div class="rec"><div class="rec-head"><span class="badge hi">Critical</span><span class="badge act">Act</span><span class="rec-name">VIP_to_Meta_Ads</span></div>'+
+    '<div class="rec-detail">'+
+    '<div class="rec-detail-row"><div class="rec-detail-label sch">Schedule</div><div class="rec-detail-val">Activation mode set to <code>Streaming (DMO)</code> — pushes row-level changes continuously to Meta Ads Custom Audiences at <strong>1,600 credits per 1M rows</strong>. Processes 28.9K rows from <code>VIP_Gold_Members</code> segment.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label prob">Problem</div><div class="rec-detail-val"><strong>Streaming activation is 160x more expensive than batch</strong> (1,600 vs 10 cr/1M rows). Meta\'s Custom Audience API does not support real-time sync — it processes uploads in batches internally every 24-48 hours regardless. Your streaming push achieves zero latency benefit while paying 160x the credit cost. This single activation consumes <strong>99.9%</strong> of your total activation budget.</div></div>'+
+    '<div class="rec-detail-row"><div class="rec-detail-label fix">Resolution</div><div class="rec-detail-val">Switch from <code>Streaming DMO</code> → <code>Batch Daily</code>. A once-per-day batch push at 10 cr/1M rows delivers identical audience freshness on Meta because their API batches inputs anyway. Schedule the push after the segment\'s daily publish.</div></div>'+
+    '</div>'+
+    '<div class="cost-row"><div class="cost-box"><div class="cost-lbl">Current</div><div class="cost-val bad">1,387,200 cr</div><div class="cost-det">Streaming × Continuous</div></div>'+
+    '<div class="cost-box"><div class="cost-lbl">After</div><div class="cost-val good">9 cr</div><div class="cost-det">Batch × Daily</div></div>'+
     '<div class="cost-box save"><div class="cost-lbl g">Savings</div><div class="cost-val good">99.9%</div><div class="cost-det g">1,387,191 cr saved</div></div></div>'+
     '<div class="rec-btns"><button class="btn pri">Switch to Batch</button><button class="btn sec">Dismiss</button></div></div>',300);
   nBtn.disabled=false;s=7;dots(7);
