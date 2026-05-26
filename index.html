@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data 360 Org Health Validation Agent — Cursor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #1e1e1e;
+    --bg-secondary: #252526;
+    --bg-tertiary: #2d2d2d;
+    --bg-hover: #2a2d2e;
+    --bg-active: #37373d;
+    --bg-input: #3c3c3c;
+    --border: #3e3e42;
+    --border-light: #474747;
+    --text-primary: #cccccc;
+    --text-secondary: #969696;
+    --text-muted: #6a6a6a;
+    --text-bright: #e8e8e8;
+    --accent: #007acc;
+    --accent-hover: #1a8ad4;
+    --green: #4ec9b0;
+    --orange: #ce9178;
+    --yellow: #dcdcaa;
+    --blue: #569cd6;
+    --purple: #c586c0;
+    --red: #f44747;
+    --success: #4caf50;
+    --warning: #ff9800;
+    --error: #f44747;
+    --agent-bg: #1a1a2e;
+    --tool-bg: #1a2332;
+    --tool-border: #264166;
+    --user-bg: #2d1b4e;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Title Bar */
+  .title-bar {
+    height: 38px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    -webkit-app-region: drag;
+  }
+  .window-controls {
+    display: flex;
+    gap: 8px;
+    margin-right: 16px;
+  }
+  .window-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+  }
+  .dot-red { background: #ff5f57; }
+  .dot-yellow { background: #febc2e; }
+  .dot-green { background: #28c840; }
+  .title-text {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .title-text span { color: var(--text-muted); }
+
+  /* Main Layout */
+  .main-layout {
+    display: flex;
+    height: calc(100vh - 38px);
+  }
+
+  /* Activity Bar */
+  .activity-bar {
+    width: 48px;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 4px;
+  }
+  .activity-icon {
+    width: 48px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .activity-icon:hover { color: var(--text-primary); }
+  .activity-icon.active {
+    color: var(--text-bright);
+    border-left-color: var(--text-bright);
+  }
+  .activity-icon svg { width: 22px; height: 22px; }
+  .activity-spacer { flex: 1; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-header {
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .file-tree { flex: 1; overflow-y: auto; padding: 4px 0; }
+  .tree-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 16px 3px 12px;
+    font-size: 13px;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .tree-item:hover { background: var(--bg-hover); }
+  .tree-item.active { background: var(--bg-active); }
+  .tree-item .indent { width: 16px; display: inline-block; }
+  .tree-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+  .tree-icon.folder { color: #dcb67a; }
+  .tree-icon.py { color: #4584b6; }
+  .tree-icon.json { color: #cbcb41; }
+  .tree-icon.md { color: #519aba; }
+  .tree-icon.env { color: #4ec9b0; }
+  .tree-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Editor Area */
+  .editor-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Tabs */
+  .editor-tabs {
+    height: 36px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+  }
+  .editor-tab {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.1s;
+    white-space: nowrap;
+  }
+  .editor-tab.active {
+    background: var(--bg-primary);
+    color: var(--text-bright);
+    border-top: 1px solid var(--accent);
+  }
+  .editor-tab .tab-icon { font-size: 14px; }
+  .editor-tab .tab-close {
+    width: 16px; height: 16px; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .editor-tab .tab-close:hover { background: var(--bg-active); color: var(--text-primary); }
+
+  /* Editor Content */
+  .editor-content {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Code Editor Pane */
+  .code-pane {
+    flex: 1;
+    background: var(--bg-primary);
+    overflow: auto;
+    padding: 0;
+    display: flex;
+  }
+  .line-numbers {
+    padding: 12px 12px 12px 16px;
+    text-align: right;
+    color: var(--text-muted);
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 20px;
+    min-width: 50px;
+    flex-shrink: 0;
+  }
+  .code-body {
+    padding: 12px 16px 12px 8px;
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: pre;
+    flex: 1;
+  }
+  .code-body .kw { color: var(--purple); }
+  .code-body .fn { color: var(--yellow); }
+  .code-body .str { color: var(--orange); }
+  .code-body .cmt { color: #6a9955; }
+  .code-body .typ { color: var(--green); }
+  .code-body .num { color: #b5cea8; }
+  .code-body .dec { color: var(--blue); }
+  .code-body .op { color: var(--text-primary); }
+
+  /* Agent Panel */
+  .agent-panel {
+    width: 520px;
+    background: var(--bg-primary);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .agent-header {
+    height: 36px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .agent-header-icon {
+    width: 18px; height: 18px;
+    background: linear-gradient(135deg, #7c3aed, #3b82f6);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: white; font-weight: 700;
+  }
+  .agent-header-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-bright);
+    flex: 1;
+  }
+  .agent-header-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(124, 58, 237, 0.2);
+    color: #a78bfa;
+    font-weight: 600;
+  }
+  .agent-model {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 0 6px;
+  }
+
+  /* Agent Messages */
+  .agent-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+  .agent-messages::-webkit-scrollbar { width: 8px; }
+  .agent-messages::-webkit-scrollbar-track { background: transparent; }
+  .agent-messages::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+  }
+
+  .msg { animation: msgAppear 0.4s ease-out; }
+  @keyframes msgAppear {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* User Message */
+  .msg-user {
+    background: var(--user-bg);
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    border-radius: 12px;
+    padding: 12px 16px;
+  }
+  .msg-user-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #a78bfa;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .msg-user-text {
+    font-size: 14px;
+    color: var(--text-bright);
+    line-height: 1.5;
+  }
+
+  /* Agent Message */
+  .msg-agent {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg-agent-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #60a5fa;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .msg-agent-text {
+    font-size: 13.5px;
+    color: var(--text-primary);
+    line-height: 1.65;
+  }
+  .msg-agent-text strong { color: var(--text-bright); font-weight: 600; }
+
+  /* Tool Call */
+  .tool-call {
+    background: var(--tool-bg);
+    border: 1px solid var(--tool-border);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .tool-call-header {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--tool-border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tool-call-header:hover { background: rgba(38, 65, 102, 0.3); }
+  .tool-call-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    background: rgba(59, 130, 246, 0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #60a5fa;
+    flex-shrink: 0;
+  }
+  .tool-call-name {
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+    color: #7dd3fc;
+    flex: 1;
+  }
+  .tool-call-server {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: var(--bg-active);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .tool-call-status {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tool-call-status.running { color: #fbbf24; }
+  .tool-call-status.done { color: var(--success); }
+  .tool-call-chevron {
+    color: var(--text-muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+  .tool-call-body {
+    padding: 10px 12px;
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+  }
+  .tool-call.expanded .tool-call-body { display: block; }
+  .tool-call.expanded .tool-call-chevron { transform: rotate(90deg); }
+
+  /* Result Tables */
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+    font-size: 12px;
+  }
+  .result-table th {
+    text-align: left;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.04);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-primary);
+    font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+    font-size: 11.5px;
+  }
+  .result-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Health Cards */
+  .health-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .health-card {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .health-card-title {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .health-card-value {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .health-card-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .val-good { color: var(--success); }
+  .val-warn { color: var(--warning); }
+  .val-bad { color: var(--error); }
+
+  /* Alert Box */
+  .alert-box {
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 8px 0;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .alert-box.warning {
+    background: rgba(255, 152, 0, 0.08);
+    border: 1px solid rgba(255, 152, 0, 0.25);
+  }
+  .alert-box.success {
+    background: rgba(76, 175, 80, 0.08);
+    border: 1px solid rgba(76, 175, 80, 0.25);
+  }
+  .alert-box.error {
+    background: rgba(244, 67, 54, 0.08);
+    border: 1px solid rgba(244, 67, 54, 0.25);
+  }
+  .alert-icon { font-size: 18px; flex-shrink: 0; line-height: 1.4; }
+  .alert-content { flex: 1; }
+  .alert-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .alert-box.warning .alert-title { color: #ffb74d; }
+  .alert-box.success .alert-title { color: #81c784; }
+  .alert-box.error .alert-title { color: #ef5350; }
+  .alert-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .alert-desc code {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'Menlo', monospace;
+    font-size: 11.5px;
+    color: var(--text-primary);
+  }
+
+  /* Recommendation Card */
+  .rec-card {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 6px 0;
+  }
+  .rec-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .rec-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .rec-badge.high { background: rgba(244,67,54,0.15); color: #ef5350; }
+  .rec-badge.medium { background: rgba(255,152,0,0.15); color: #ffb74d; }
+  .rec-badge.low { background: rgba(76,175,80,0.15); color: #81c784; }
+  .rec-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-bright);
+  }
+  .rec-body {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+  .rec-body code {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'Menlo', monospace;
+    font-size: 11.5px;
+    color: var(--text-primary);
+  }
+  .rec-action {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+  }
+  .rec-btn {
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .rec-btn.primary {
+    background: var(--accent);
+    color: white;
+  }
+  .rec-btn.primary:hover { background: var(--accent-hover); }
+  .rec-btn.secondary {
+    background: var(--bg-active);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .rec-btn.secondary:hover { background: var(--border); }
+
+  /* Schedule Comparison */
+  .schedule-compare {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    margin: 10px 0;
+  }
+  .schedule-box {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+  }
+  .schedule-box.current { border-color: rgba(244, 67, 54, 0.3); }
+  .schedule-box.recommended { border-color: rgba(76, 175, 80, 0.3); }
+  .schedule-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .schedule-box.current .schedule-label { color: #ef5350; }
+  .schedule-box.recommended .schedule-label { color: #81c784; }
+  .schedule-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+  }
+  .schedule-detail {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .schedule-arrow {
+    font-size: 20px;
+    color: var(--text-muted);
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-active);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s ease-out;
+  }
+  .fill-good { background: var(--success); }
+  .fill-warn { background: var(--warning); }
+  .fill-bad { background: var(--error); }
+
+  /* Agent Input */
+  .agent-input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+  .agent-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    transition: border-color 0.2s;
+  }
+  .agent-input-wrapper:focus-within { border-color: var(--accent); }
+  .agent-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-family: inherit;
+  }
+  .agent-input::placeholder { color: var(--text-muted); }
+  .agent-send-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .agent-send-btn:hover { background: var(--accent-hover); }
+  .agent-send-btn svg { width: 14px; height: 14px; }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .typing-dots {
+    display: flex;
+    gap: 4px;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: typingBounce 1.4s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+  .typing-text { font-size: 12px; color: var(--text-muted); }
+
+  /* Spinner */
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    border-top-color: #fbbf24;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .check-icon { color: var(--success); font-size: 14px; }
+
+  /* Status bar */
+  .status-bar {
+    height: 24px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    color: white;
+    gap: 16px;
+  }
+  .status-item { display: flex; align-items: center; gap: 4px; }
+  .status-spacer { flex: 1; }
+
+  /* Watermark */
+  .watermark {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: rgba(255,255,255,0.06);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Control Bar */
+  .control-bar {
+    position: fixed;
+    bottom: 30px;
+    right: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+  .ctrl-btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn:hover {
+    background: var(--bg-active);
+    border-color: var(--accent);
+  }
+  .ctrl-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .ctrl-btn.primary:hover { background: var(--accent-hover); }
+  .ctrl-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .step-indicator {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .step-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .step-dot.active { background: var(--accent); }
+  .step-dot.done { background: var(--success); }
+
+  /* Datastream health bar */
+  .ds-health-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  .ds-health-name {
+    font-size: 12px;
+    color: var(--text-primary);
+    min-width: 140px;
+    font-family: 'Menlo', monospace;
+  }
+  .ds-health-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-active);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .ds-health-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease-out;
+  }
+  .ds-health-score {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .rec-badge.ci { background: rgba(156,39,176,0.15); color: #ce93d8; }
+  .rec-badge.seg { background: rgba(33,150,243,0.15); color: #64b5f6; }
+  .rec-badge.act { background: rgba(0,150,136,0.15); color: #4db6ac; }
+  .cost-row { display: flex; gap: 10px; margin-top: 10px; }
+  .cost-box { flex: 1; background: var(--bg-primary); border-radius: 6px; padding: 10px; text-align: center; }
+  .cost-box.savings { background: rgba(76,175,80,0.08); border: 1px solid rgba(76,175,80,0.2); }
+  .cost-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .cost-label.green { color: #81c784; }
+  .cost-value { font-size: 18px; font-weight: 700; margin: 4px 0; }
+  .cost-detail { font-size: 11px; color: var(--text-secondary); }
+  .cost-detail.green { color: #81c784; }
+  .alert-box.info { background: rgba(59,130,246,0.06); border: 1px solid rgba(59,130,246,0.2); }
+  .alert-box.info .alert-title { color: #60a5fa; }
+  .fill-purple { background: #9c27b0; }
+  .fill-blue { background: #2196f3; }
+  .fill-teal { background: #009688; }
+
+  /* Smooth hidden */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Title Bar -->
+<div class="title-bar">
+  <div class="window-controls">
+    <div class="window-dot dot-red"></div>
+    <div class="window-dot dot-yellow"></div>
+    <div class="window-dot dot-green"></div>
+  </div>
+  <div class="title-text">
+    server.py — datacloud-mcp-query <span>— Cursor</span>
+  </div>
+</div>
+
+<!-- Main Layout -->
+<div class="main-layout">
+
+  <!-- Activity Bar -->
+  <div class="activity-bar">
+    <div class="activity-icon active" title="Explorer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+    </div>
+    <div class="activity-icon" title="Search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </div>
+    <div class="activity-icon" title="Source Control">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 009 9"/></svg>
+    </div>
+    <div class="activity-icon" title="Extensions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+    </div>
+    <div class="activity-spacer"></div>
+    <div class="activity-icon" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">Explorer</div>
+    <div class="file-tree">
+      <div class="tree-item" style="font-weight:600;"><span class="tree-icon">▾</span> <span class="tree-label">DATACLOUD-MCP-QUERY</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon folder">▸</span> <span class="tree-label">examples</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon folder">▸</span> <span class="tree-label">usage_logs</span></div>
+      <div class="tree-item active"><span class="indent"></span><span class="tree-icon py">🐍</span> <span class="tree-label">server.py</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon py">🐍</span> <span class="tree-label">connect_api_datacloud.py</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon py">🐍</span> <span class="tree-label">connect_api_dc_sql.py</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon py">🐍</span> <span class="tree-label">oauth.py</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon json">{ }</span> <span class="tree-label">.env</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon json">{ }</span> <span class="tree-label">.env.example</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon md">📄</span> <span class="tree-label">README.md</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon md">📄</span> <span class="tree-label">CONTRIBUTING.md</span></div>
+      <div class="tree-item"><span class="indent"></span><span class="tree-icon">📜</span> <span class="tree-label">install.sh</span></div>
+    </div>
+  </div>
+
+  <!-- Editor Area -->
+  <div class="editor-area">
+    <div class="editor-tabs">
+      <div class="editor-tab active">
+        <span class="tab-icon">🐍</span> server.py
+        <span class="tab-close">×</span>
+      </div>
+      <div class="editor-tab">
+        <span class="tab-icon">🐍</span> connect_api_datacloud.py
+        <span class="tab-close">×</span>
+      </div>
+    </div>
+    <div class="editor-content">
+      <div class="code-pane">
+        <div class="line-numbers" id="lineNums"></div>
+        <div class="code-body" id="codeBody"></div>
+      </div>
+
+      <!-- Agent Panel -->
+      <div class="agent-panel">
+        <div class="agent-header">
+          <div class="agent-header-icon">⚡</div>
+          <div class="agent-header-title">Agent</div>
+          <div class="agent-header-badge">Data 360</div>
+          <div class="agent-model">claude-sonnet-4-20250514</div>
+        </div>
+        <div class="agent-messages" id="agentMessages">
+          <!-- Messages injected by JS -->
+        </div>
+        <div class="agent-input-area">
+          <div class="agent-input-wrapper">
+            <input class="agent-input" id="agentInput" placeholder="Ask anything... (Ctrl+L)" />
+            <button class="agent-send-btn" id="sendBtn" title="Send">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <div class="status-item">⚡ Agent Mode</div>
+  <div class="status-item">🔌 datacloud MCP</div>
+  <div class="status-spacer"></div>
+  <div class="status-item" id="statusStep">Ready</div>
+  <div class="status-item">Python</div>
+  <div class="status-item">UTF-8</div>
+</div>
+
+<!-- Playback Controls -->
+<div class="control-bar" id="controlBar">
+  <div class="step-indicator">
+    <span id="stepLabel">Step 0/8</span>
+    <div class="step-dot" id="dot0"></div>
+    <div class="step-dot" id="dot1"></div>
+    <div class="step-dot" id="dot2"></div>
+    <div class="step-dot" id="dot3"></div>
+    <div class="step-dot" id="dot4"></div>
+    <div class="step-dot" id="dot5"></div>
+    <div class="step-dot" id="dot6"></div>
+    <div class="step-dot" id="dot7"></div>
+  </div>
+  <button class="ctrl-btn primary" id="nextBtn" onclick="advanceStep()">
+    ▶ Start Demo
+  </button>
+  <button class="ctrl-btn" id="resetBtn" onclick="resetDemo()" disabled>
+    ↻ Reset
+  </button>
+</div>
+
+<script>
+const codeLines = [
+  '<span class="cmt"># Data 360 Org Health Validation Agent</span>',
+  '<span class="cmt"># MCP Server: datacloud-mcp-query</span>',
+  '',
+  '<span class="kw">from</span> <span class="typ">mcp.server</span> <span class="kw">import</span> Server',
+  '<span class="kw">from</span> <span class="typ">connect_api_datacloud</span> <span class="kw">import</span> DataCloudClient',
+  '',
+  'server = <span class="typ">Server</span>(<span class="str">"datacloud-mcp-query"</span>)',
+  'client = <span class="typ">DataCloudClient</span>()',
+  '',
+  '<span class="dec">@server</span>.<span class="fn">tool</span>()',
+  '<span class="kw">async def</span> <span class="fn">list_datastreams</span>():',
+  '    <span class="str">"""List all data streams with metadata"""</span>',
+  '    <span class="kw">return await</span> client.<span class="fn">get_datastreams</span>()',
+  '',
+  '<span class="dec">@server</span>.<span class="fn">tool</span>()',
+  '<span class="kw">async def</span> <span class="fn">get_refresh_history</span>(stream_name: <span class="typ">str</span>):',
+  '    <span class="str">"""Get refresh history and delta analysis"""</span>',
+  '    <span class="kw">return await</span> client.<span class="fn">get_refresh_log</span>(stream_name)',
+  '',
+  '<span class="dec">@server</span>.<span class="fn">tool</span>()',
+  '<span class="kw">async def</span> <span class="fn">get_schedule_config</span>(stream_name: <span class="typ">str</span>):',
+  '    <span class="str">"""Get configured refresh schedule"""</span>',
+  '    <span class="kw">return await</span> client.<span class="fn">get_schedule</span>(stream_name)',
+  '',
+  '<span class="dec">@server</span>.<span class="fn">tool</span>()',
+  '<span class="kw">async def</span> <span class="fn">analyze_org_health</span>():',
+  '    <span class="str">"""Run full org health analysis"""</span>',
+  '    streams = <span class="kw">await</span> client.<span class="fn">get_datastreams</span>()',
+  '    results = []',
+  '    <span class="kw">for</span> s <span class="kw">in</span> streams:',
+  '        history = <span class="kw">await</span> client.<span class="fn">get_refresh_log</span>(s[<span class="str">"name"</span>])',
+  '        schedule = <span class="kw">await</span> client.<span class="fn">get_schedule</span>(s[<span class="str">"name"</span>])',
+  '        results.<span class="fn">append</span>(<span class="fn">compute_health</span>(s, history, schedule))',
+  '    <span class="kw">return</span> results',
+  '',
+  '<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:',
+  '    server.<span class="fn">run</span>()',
+];
+
+const lineNumsEl = document.getElementById('lineNums');
+const codeBodyEl = document.getElementById('codeBody');
+lineNumsEl.innerHTML = codeLines.map((_, i) => (i + 1)).join('\n');
+codeBodyEl.innerHTML = codeLines.join('\n');
+
+const msgContainer = document.getElementById('agentMessages');
+const statusStep = document.getElementById('statusStep');
+const nextBtn = document.getElementById('nextBtn');
+const resetBtn = document.getElementById('resetBtn');
+let currentStep = 0;
+
+function scrollToBottom() {
+  setTimeout(() => { msgContainer.scrollTop = msgContainer.scrollHeight; }, 50);
+}
+
+function setDots(step) {
+  for (let i = 0; i <= 7; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.className = 'step-dot' + (i < step ? ' done' : i === step ? ' active' : '');
+  }
+  document.getElementById('stepLabel').textContent = 'Step ' + step + '/8';
+}
+
+function addMsg(html, delay) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      div.firstElementChild.classList.add('msg');
+      msgContainer.appendChild(div.firstElementChild);
+      scrollToBottom();
+      resolve();
+    }, delay || 0);
+  });
+}
+
+function replaceTyping() {
+  const typing = document.getElementById('typingIndicator');
+  if (typing) typing.remove();
+}
+
+function addTyping(text) {
+  replaceTyping();
+  const html = `<div class="typing-indicator" id="typingIndicator">
+    <div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+    <span class="typing-text">${text}</span>
+  </div>`;
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  msgContainer.appendChild(div.firstElementChild);
+  scrollToBottom();
+}
+
+function toolCallHTML(name, server, status, body, expanded) {
+  return `<div class="tool-call ${expanded ? 'expanded' : ''}" onclick="this.classList.toggle('expanded')">
+    <div class="tool-call-header">
+      <div class="tool-call-icon">⚡</div>
+      <div class="tool-call-name">${name}</div>
+      <div class="tool-call-server">${server}</div>
+      <div class="tool-call-status ${status === 'done' ? 'done' : 'running'}">
+        ${status === 'done' ? '<span class="check-icon">✓</span> Done' : '<div class="spinner"></div> Running'}
+      </div>
+      <div class="tool-call-chevron">▸</div>
+    </div>
+    <div class="tool-call-body">${body}</div>
+  </div>`;
+}
+
+async function step1() {
+  statusStep.textContent = 'Step 1: User Request';
+  nextBtn.disabled = true;
+  setDots(0);
+
+  await addMsg(`<div class="msg-user">
+    <div class="msg-user-label">👤 You</div>
+    <div class="msg-user-text">Check my Data Cloud org health — look at all datastreams, their refresh intervals, and whether the schedule matches actual data change frequency.</div>
+  </div>`, 300);
+
+  addTyping('Agent is analyzing your request...');
+
+  await new Promise(r => setTimeout(r, 1500));
+  replaceTyping();
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-label">⚡ Agent</div>
+    <div class="msg-agent-text">I'll run a full org health check on your Data Cloud instance. Let me start by fetching all datastreams and their configurations.</div>
+  </div>`, 400);
+
+  nextBtn.disabled = false;
+  nextBtn.textContent = '▶ Next Step';
+  currentStep = 1;
+  setDots(1);
+}
+
+async function step2() {
+  statusStep.textContent = 'Step 2: Checking Datastreams';
+  nextBtn.disabled = true;
+  setDots(1);
+
+  addTyping('Calling datacloud MCP tools...');
+  await new Promise(r => setTimeout(r, 1000));
+  replaceTyping();
+
+  await addMsg(toolCallHTML('list_datastreams()', 'datacloud', 'done',
+    `<table class="result-table">
+      <tr><th>Datastream</th><th>Type</th><th>Status</th><th>Schedule</th><th>Records</th><th>Credits/Month</th></tr>
+      <tr><td>CRM_Contacts</td><td>Salesforce CRM</td><td style="color:#4caf50">● Active</td><td>Daily</td><td>2.4M</td><td>1,200</td></tr>
+      <tr><td>Web_Engagement</td><td>Cloud Storage</td><td style="color:#4caf50">● Active</td><td>Hourly</td><td>18.7M</td><td>8,640</td></tr>
+      <tr><td>Purchase_History</td><td>Salesforce CRM</td><td style="color:#4caf50">● Active</td><td>Daily</td><td>890K</td><td>1,200</td></tr>
+      <tr><td>Loyalty_Program</td><td>Cloud Storage</td><td style="color:#4caf50">● Active</td><td>Daily</td><td>340K</td><td>1,200</td></tr>
+      <tr><td>Support_Cases</td><td>Salesforce CRM</td><td style="color:#4caf50">● Active</td><td>Every 6hrs</td><td>156K</td><td>2,400</td></tr>
+      <tr><td>Email_Engagement</td><td>Marketing Cloud</td><td style="color:#4caf50">● Active</td><td>Hourly</td><td>5.2M</td><td>8,640</td></tr>
+      <tr><td>Product_Catalog</td><td>Cloud Storage</td><td style="color:#ff9800">● Active</td><td>Daily</td><td>12K</td><td>1,200</td></tr>
+      <tr style="font-weight:600; border-top: 1px solid var(--border-light)"><td colspan="5" style="text-align:right; color:var(--text-secondary)">Total Monthly Credits</td><td style="color:var(--text-bright)">24,480</td></tr>
+    </table>`, true), 500);
+
+  addTyping('Analyzing refresh history and deltas...');
+  await new Promise(r => setTimeout(r, 1200));
+  replaceTyping();
+
+  await addMsg(toolCallHTML('get_refresh_history(all_streams)', 'datacloud', 'done',
+    `<table class="result-table">
+      <tr><th>Datastream</th><th>Configured</th><th>Avg Delta</th><th>Last 7d Changes</th><th>Credits Burned</th><th>Efficiency</th></tr>
+      <tr><td>CRM_Contacts</td><td>Daily</td><td>~1,200 recs/day</td><td>7 refreshes → 7 deltas</td><td>280 cr</td><td style="color:#4caf50">✓ Optimal</td></tr>
+      <tr><td>Web_Engagement</td><td>Hourly</td><td>~8,400 recs/hr</td><td>168 refreshes → 165 deltas</td><td>2,016 cr</td><td style="color:#4caf50">✓ Optimal</td></tr>
+      <tr><td>Purchase_History</td><td>Daily</td><td>~45 recs/day</td><td>7 refreshes → 2 deltas</td><td style="color:#f44747">280 cr</td><td style="color:#f44747">✗ 200 cr wasted</td></tr>
+      <tr><td>Loyalty_Program</td><td>Daily</td><td>~12 recs/day</td><td>7 refreshes → 1 delta</td><td style="color:#f44747">280 cr</td><td style="color:#f44747">✗ 240 cr wasted</td></tr>
+      <tr><td>Support_Cases</td><td>Every 6hrs</td><td>~80 recs/6hrs</td><td>28 refreshes → 26 deltas</td><td>560 cr</td><td style="color:#4caf50">✓ Optimal</td></tr>
+      <tr><td>Email_Engagement</td><td>Hourly</td><td>~2,100 recs/hr</td><td>168 refreshes → 140 deltas</td><td>2,016 cr</td><td style="color:#ff9800">△ 336 cr wasted</td></tr>
+      <tr><td>Product_Catalog</td><td>Daily</td><td>~0 recs/day</td><td>7 refreshes → 0 deltas</td><td style="color:#f44747">280 cr</td><td style="color:#f44747">✗ 280 cr wasted</td></tr>
+      <tr style="font-weight:600; border-top: 1px solid var(--border-light)"><td colspan="4" style="text-align:right; color:var(--text-secondary)">Weekly Totals</td><td style="color:var(--text-bright)">5,712 cr</td><td style="color:#f44747">1,056 cr wasted</td></tr>
+    </table>`, true), 500);
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-text">Found <strong>7 active datastreams</strong>. I can already see some refresh inefficiencies — let me analyze the schedules in detail.</div>
+  </div>`, 600);
+
+  nextBtn.disabled = false;
+  currentStep = 2;
+  setDots(2);
+}
+
+async function step3() {
+  statusStep.textContent = 'Step 3: Schedule Analysis';
+  nextBtn.disabled = true;
+  setDots(2);
+
+  addTyping('Comparing configured schedules vs actual data change frequency...');
+  await new Promise(r => setTimeout(r, 1200));
+  replaceTyping();
+
+  await addMsg(toolCallHTML('analyze_org_health()', 'datacloud', 'done',
+    `<div style="padding: 4px 0; font-size: 12px; color: var(--text-secondary);">
+      Computed health scores for 7 datastreams.
+      Overhead detected: 3 streams have mismatched schedules.
+      Estimated wasted compute: ~210 empty refreshes/month.
+    </div>`, false), 500);
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-label">⚡ Agent</div>
+    <div class="msg-agent-text"><strong>Org Health Analysis Complete</strong></div>
+    <div class="health-cards">
+      <div class="health-card">
+        <div class="health-card-title">Overall Health Score</div>
+        <div class="health-card-value val-warn">72 / 100</div>
+        <div class="health-card-sub">Needs attention</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card-title">Active Datastreams</div>
+        <div class="health-card-value" style="color:var(--text-bright)">7</div>
+        <div class="health-card-sub">All connected & healthy</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card-title">Schedule Efficiency</div>
+        <div class="health-card-value val-warn">57%</div>
+        <div class="health-card-sub">3 streams over-scheduled</div>
+      </div>
+      <div class="health-card">
+        <div class="health-card-title">Wasted Refreshes / Month</div>
+        <div class="health-card-value val-bad">~210</div>
+        <div class="health-card-sub">Empty refreshes with 0 delta</div>
+      </div>
+    </div>
+    <div class="health-cards" style="margin-top:4px;">
+      <div class="health-card" style="border-color:rgba(59,130,246,0.3);">
+        <div class="health-card-title">Current Credit Usage</div>
+        <div class="health-card-value" style="color:#60a5fa;">24,480</div>
+        <div class="health-card-sub">credits / month (all streams)</div>
+      </div>
+      <div class="health-card" style="border-color:rgba(244,67,54,0.3);">
+        <div class="health-card-title">Credits Wasted</div>
+        <div class="health-card-value val-bad">4,560</div>
+        <div class="health-card-sub">18.6% of total spent on empty refreshes</div>
+      </div>
+      <div class="health-card" style="border-color:rgba(76,175,80,0.3);">
+        <div class="health-card-title">Potential Savings</div>
+        <div class="health-card-value val-good">3,920</div>
+        <div class="health-card-sub">credits/month recoverable</div>
+      </div>
+      <div class="health-card" style="border-color:rgba(76,175,80,0.3);">
+        <div class="health-card-title">Savings %</div>
+        <div class="health-card-value val-good">16%</div>
+        <div class="health-card-sub">reduction in monthly credit spend</div>
+      </div>
+    </div>
+  </div>`, 500);
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-text"><strong>Per-stream health scores:</strong></div>
+    <div style="margin-top: 8px;">
+      <div class="ds-health-row">
+        <span class="ds-health-name">CRM_Contacts</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-good" style="width:95%"></div></div>
+        <span class="ds-health-score val-good">95</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Web_Engagement</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-good" style="width:98%"></div></div>
+        <span class="ds-health-score val-good">98</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Purchase_History</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-warn" style="width:40%"></div></div>
+        <span class="ds-health-score val-warn">40</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Loyalty_Program</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-bad" style="width:25%"></div></div>
+        <span class="ds-health-score val-bad">25</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Support_Cases</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-good" style="width:92%"></div></div>
+        <span class="ds-health-score val-good">92</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Email_Engagement</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-warn" style="width:72%"></div></div>
+        <span class="ds-health-score val-warn">72</span>
+      </div>
+      <div class="ds-health-row">
+        <span class="ds-health-name">Product_Catalog</span>
+        <div class="ds-health-bar"><div class="ds-health-fill fill-bad" style="width:15%"></div></div>
+        <span class="ds-health-score val-bad">15</span>
+      </div>
+    </div>
+  </div>`, 500);
+
+  nextBtn.disabled = false;
+  currentStep = 3;
+  setDots(3);
+}
+
+async function step4() {
+  statusStep.textContent = 'Step 4: Proactive Recommendations';
+  nextBtn.disabled = true;
+  setDots(3);
+
+  addTyping('Generating proactive recommendations...');
+  await new Promise(r => setTimeout(r, 1200));
+  replaceTyping();
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-label">⚡ Agent — Proactive Alerts</div>
+
+    <div class="alert-box warning">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-content">
+        <div class="alert-title">Schedule Mismatch Detected — 3 Datastreams</div>
+        <div class="alert-desc">The following datastreams are scheduled far more frequently than their actual data change rate. This creates unnecessary compute overhead and API consumption.</div>
+      </div>
+    </div>
+
+    <div class="rec-card">
+      <div class="rec-header">
+        <span class="rec-badge high">High Priority</span>
+        <span class="rec-name">Product_Catalog</span>
+      </div>
+      <div class="rec-body">
+        Scheduled <code>Daily</code> but had <strong>zero data changes in the last 7 days</strong>. This catalog is essentially static — product data is updated during seasonal launches (~monthly).
+      </div>
+      <div class="schedule-compare">
+        <div class="schedule-box current">
+          <div class="schedule-label">Current</div>
+          <div class="schedule-value">Daily</div>
+          <div class="schedule-detail">30 refreshes/month</div>
+        </div>
+        <div class="schedule-arrow">→</div>
+        <div class="schedule-box recommended">
+          <div class="schedule-label">Recommended</div>
+          <div class="schedule-value">Monthly</div>
+          <div class="schedule-detail">1 refresh/month</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Current Cost</div>
+          <div style="font-size:18px; font-weight:700; color:#ef5350; margin:4px 0;">1,200 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">After Change</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">40 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:rgba(76,175,80,0.08); border:1px solid rgba(76,175,80,0.2); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#81c784; text-transform:uppercase; letter-spacing:0.5px;">Savings</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">96.7%</div>
+          <div style="font-size:11px; color:#81c784;">1,160 credits saved</div>
+        </div>
+      </div>
+      <div class="rec-action">
+        <button class="rec-btn primary">Apply Change</button>
+        <button class="rec-btn secondary">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="rec-card">
+      <div class="rec-header">
+        <span class="rec-badge high">High Priority</span>
+        <span class="rec-name">Loyalty_Program</span>
+      </div>
+      <div class="rec-body">
+        Scheduled <code>Daily</code> but actual data delta occurs <strong>only ~once per week</strong> (~12 records). Loyalty tier recalculations run on Sundays — daily refresh is overhead the other 6 days.
+      </div>
+      <div class="schedule-compare">
+        <div class="schedule-box current">
+          <div class="schedule-label">Current</div>
+          <div class="schedule-value">Daily</div>
+          <div class="schedule-detail">7 refreshes/week</div>
+        </div>
+        <div class="schedule-arrow">→</div>
+        <div class="schedule-box recommended">
+          <div class="schedule-label">Recommended</div>
+          <div class="schedule-value">Weekly</div>
+          <div class="schedule-detail">1 refresh/week (Mon AM)</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Current Cost</div>
+          <div style="font-size:18px; font-weight:700; color:#ef5350; margin:4px 0;">1,200 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">After Change</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">160 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:rgba(76,175,80,0.08); border:1px solid rgba(76,175,80,0.2); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#81c784; text-transform:uppercase; letter-spacing:0.5px;">Savings</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">86.7%</div>
+          <div style="font-size:11px; color:#81c784;">1,040 credits saved</div>
+        </div>
+      </div>
+      <div class="rec-action">
+        <button class="rec-btn primary">Apply Change</button>
+        <button class="rec-btn secondary">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="rec-card">
+      <div class="rec-header">
+        <span class="rec-badge medium">Medium Priority</span>
+        <span class="rec-name">Purchase_History</span>
+      </div>
+      <div class="rec-body">
+        Scheduled <code>Daily</code> but meaningful deltas appear only <strong>~2 days per week</strong> (Tue & Fri batch imports from POS). 5 out of 7 daily refreshes return near-zero records.
+      </div>
+      <div class="schedule-compare">
+        <div class="schedule-box current">
+          <div class="schedule-label">Current</div>
+          <div class="schedule-value">Daily</div>
+          <div class="schedule-detail">7 refreshes/week</div>
+        </div>
+        <div class="schedule-arrow">→</div>
+        <div class="schedule-box recommended">
+          <div class="schedule-label">Recommended</div>
+          <div class="schedule-value">Tue + Fri</div>
+          <div class="schedule-detail">2 refreshes/week</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Current Cost</div>
+          <div style="font-size:18px; font-weight:700; color:#ef5350; margin:4px 0;">1,200 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:var(--bg-primary); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">After Change</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">320 cr</div>
+          <div style="font-size:11px; color:var(--text-secondary);">per month</div>
+        </div>
+        <div style="flex:1; background:rgba(76,175,80,0.08); border:1px solid rgba(76,175,80,0.2); border-radius:6px; padding:10px; text-align:center;">
+          <div style="font-size:10px; color:#81c784; text-transform:uppercase; letter-spacing:0.5px;">Savings</div>
+          <div style="font-size:18px; font-weight:700; color:#81c784; margin:4px 0;">73.3%</div>
+          <div style="font-size:11px; color:#81c784;">880 credits saved</div>
+        </div>
+      </div>
+      <div class="rec-action">
+        <button class="rec-btn primary">Apply Change</button>
+        <button class="rec-btn secondary">Dismiss</button>
+      </div>
+    </div>
+  </div>`, 500);
+
+  await new Promise(r => setTimeout(r, 800));
+
+  await addMsg(`<div class="msg-agent">
+    <div class="alert-box success">
+      <div class="alert-icon">✅</div>
+      <div class="alert-content">
+        <div class="alert-title">Streams With Healthy Schedules</div>
+        <div class="alert-desc"><strong>CRM_Contacts</strong> (Daily — consistent daily changes), <strong>Web_Engagement</strong> (Hourly — high-velocity stream), and <strong>Support_Cases</strong> (Every 6hrs — active case volume) are all well-configured. No changes needed.</div>
+      </div>
+    </div>
+
+    <div class="alert-box warning" style="background:rgba(59,130,246,0.06); border-color:rgba(59,130,246,0.2);">
+      <div class="alert-icon">💡</div>
+      <div class="alert-content">
+        <div class="alert-title" style="color:#60a5fa;">Optimization Tip — Email_Engagement</div>
+        <div class="alert-desc"><strong>Email_Engagement</strong> is scheduled <code>Hourly</code> and sees data ~83% of the time. This is acceptable, but you could switch to <code>Every 2 hours</code> during off-peak (10 PM – 6 AM) to save ~8 empty refreshes/day without impacting freshness.</div>
+      </div>
+    </div>
+  </div>`, 600);
+
+  await new Promise(r => setTimeout(r, 500));
+
+  await addMsg(`<div class="msg-agent">
+    <div class="msg-agent-text">
+      <strong>Summary:</strong> Your org has 7 active datastreams. 4 are healthy, but <strong>3 have significantly over-scheduled refreshes</strong> compared to actual data velocity.
+    </div>
+    <div style="background:var(--bg-tertiary); border:1px solid rgba(76,175,80,0.25); border-radius:8px; padding:14px 16px; margin-top:10px;">
+      <div style="font-size:12px; font-weight:600; color:#81c784; margin-bottom:10px;">📊 Credit Impact Summary</div>
+      <table class="result-table" style="margin:0;">
+        <tr><th>Metric</th><th>Current</th><th>After Optimization</th><th>Change</th></tr>
+        <tr><td>Monthly Credits</td><td style="color:#ef5350; font-weight:600;">24,480 cr</td><td style="color:#81c784; font-weight:600;">21,400 cr</td><td style="color:#81c784; font-weight:700;">▼ 3,080 cr</td></tr>
+        <tr><td>Credits Wasted</td><td style="color:#ef5350;">4,560 cr</td><td style="color:#81c784;">640 cr</td><td style="color:#81c784; font-weight:700;">▼ 86% reduction</td></tr>
+        <tr><td>Health Score</td><td style="color:#ffb74d;">72 / 100</td><td style="color:#81c784;">91 / 100</td><td style="color:#81c784; font-weight:700;">▲ +19 pts</td></tr>
+        <tr><td>Schedule Efficiency</td><td style="color:#ffb74d;">57%</td><td style="color:#81c784;">94%</td><td style="color:#81c784; font-weight:700;">▲ +37%</td></tr>
+        <tr style="border-top:1px solid var(--border-light);"><td style="font-weight:600; color:var(--text-bright);">Total % Saved</td><td></td><td></td><td style="color:#81c784; font-weight:700; font-size:14px;">16% of monthly spend</td></tr>
+      </table>
+    </div>
+    <div class="msg-agent-text" style="margin-top:10px;">
+      Applying all 3 recommendations saves <strong>3,080 credits/month (16%)</strong> and improves your org health score from <strong>72 → 91</strong>. Want me to apply these schedule changes, or would you like to review any specific datastream in more detail?
+    </div>
+  </div>`, 600);
+
+  nextBtn.disabled = false;
+  currentStep = 4;
+  setDots(4);
+}
+
+async function step5() {
+  statusStep.textContent = 'Step 5: Audit Calculated Insights';
+  nextBtn.disabled = true; setDots(4);
+
+  await addMsg('<div class="msg-agent"><div class="msg-agent-label">⚡ Agent</div><div class="msg-agent-text">Datastream analysis complete. Now let me audit your <strong>Calculated Insights, Segments, and Activations</strong> for additional credit savings using the official rate card:<br><br>• <strong>Batch CI</strong>: 15 cr per 1M rows<br>• <strong>Streaming CI</strong>: 800 cr per 1M rows (53x more)<br>• <strong>Segmentation</strong>: 20 cr per 1M rows scanned<br>• <strong>Batch Activation</strong>: 10 cr per 1M rows<br>• <strong>Streaming Activation</strong>: 1,600 cr per 1M rows (160x more)</div></div>', 400);
+
+  addTyping('Fetching Calculated Insights configurations...');
+  await new Promise(r => setTimeout(r, 1200));
+  replaceTyping();
+
+  await addMsg(toolCallHTML('audit_calculated_insights()', 'datacloud', 'done',
+    '<table class="result-table">' +
+    '<tr><th>CI Name</th><th>Mode</th><th>Refresh</th><th>Rows/Run</th><th>Runs/Mo</th><th>Credits/Mo</th><th>Status</th></tr>' +
+    '<tr><td>Customer_LTV_Score</td><td style="color:#ef5350">Streaming</td><td>Continuous</td><td>2.4M</td><td>~720</td><td style="color:#ef5350;font-weight:700">1,382,400</td><td>Used by 3 segments</td></tr>' +
+    '<tr><td>Churn_Risk_Predictor</td><td style="color:#ef5350">Streaming</td><td>Continuous</td><td>2.4M</td><td>~720</td><td style="color:#ef5350;font-weight:700">1,382,400</td><td>Used by 2 segments</td></tr>' +
+    '<tr><td>Avg_Order_Value</td><td style="color:#4caf50">Batch</td><td>Hourly</td><td>890K</td><td>720</td><td style="color:#ff9800">9,612</td><td>Used by 1 segment</td></tr>' +
+    '<tr><td>Email_Engage_Score</td><td style="color:#4caf50">Batch</td><td>Hourly</td><td>5.2M</td><td>720</td><td style="color:#ff9800">56,160</td><td>Used by 2 segments</td></tr>' +
+    '<tr><td>Product_Affinity</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>890K</td><td>30</td><td style="color:#4caf50">401</td><td>Used by 1 segment</td></tr>' +
+    '<tr><td>Campaign_ROI_Calc</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>340K</td><td>30</td><td style="color:#4caf50">153</td><td style="color:#ef5350">⚠ Not used by any segment</td></tr>' +
+    '<tr><td>Legacy_Engagement</td><td style="color:#4caf50">Batch</td><td>Hourly</td><td>2.4M</td><td>720</td><td style="color:#ff9800">25,920</td><td style="color:#ef5350">⚠ Duplicate of Email_Engage_Score</td></tr>' +
+    '<tr style="font-weight:600; border-top:1px solid var(--border-light)"><td colspan="5" style="text-align:right; color:var(--text-secondary)">Total CI Credits/Month</td><td style="color:var(--text-bright)">2,857,046</td><td></td></tr>' +
+    '</table>', true), 500);
+
+  await addMsg('<div class="msg-agent"><div class="msg-agent-label">⚡ Agent — CI Analysis</div>' +
+    '<div class="alert-box error"><div class="alert-icon">🔴</div><div class="alert-content">' +
+    '<div class="alert-title">Critical: 2 Streaming CIs consuming 96.5% of CI budget</div>' +
+    '<div class="alert-desc"><code>Customer_LTV_Score</code> and <code>Churn_Risk_Predictor</code> run in <strong>Streaming mode (800 cr/1M rows)</strong> but neither requires sub-15-minute latency. Switching to <strong>Batch (15 cr/1M rows)</strong> is <strong>53x cheaper</strong>.</div>' +
+    '</div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge high">Critical</span><span class="rec-badge ci">CI</span><span class="rec-name">Switch Customer_LTV_Score to Batch + Daily</span></div>' +
+    '<div class="rec-body">LTV is a historical metric recalculated from order history. Streaming is unnecessary — batch daily provides the same business value.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Current</div><div class="cost-value" style="color:#ef5350">1,382,400 cr</div><div class="cost-detail">Streaming × Hourly</div></div>' +
+    '<div class="cost-box"><div class="cost-label">After</div><div class="cost-value" style="color:#81c784">1,080 cr</div><div class="cost-detail">Batch × Daily</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">99.9%</div><div class="cost-detail green">1,381,320 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Apply Change</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge high">Critical</span><span class="rec-badge ci">CI</span><span class="rec-name">Switch Churn_Risk_Predictor to Batch + Daily</span></div>' +
+    '<div class="rec-body">Churn model runs daily in the ML pipeline. Streaming CI adds no value — consuming 800 cr/1M rows continuously for a metric that updates once per day.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Current</div><div class="cost-value" style="color:#ef5350">1,382,400 cr</div><div class="cost-detail">Streaming × Continuous</div></div>' +
+    '<div class="cost-box"><div class="cost-label">After</div><div class="cost-value" style="color:#81c784">1,080 cr</div><div class="cost-detail">Batch × Daily</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">99.9%</div><div class="cost-detail green">1,381,320 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Apply Change</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge medium">Medium</span><span class="rec-badge ci">CI</span><span class="rec-name">Reduce Avg_Order_Value & Email_Engage_Score to Daily</span></div>' +
+    '<div class="rec-body">Both CIs refresh <code>Hourly</code> but downstream segments only publish daily. Hourly refresh is 24x the cost with no business impact.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Current</div><div class="cost-value" style="color:#ef5350">65,772 cr</div><div class="cost-detail">720 runs × hourly</div></div>' +
+    '<div class="cost-box"><div class="cost-label">After</div><div class="cost-value" style="color:#81c784">2,741 cr</div><div class="cost-detail">30 runs × daily</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">95.8%</div><div class="cost-detail green">63,031 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Apply Change</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge low">Low</span><span class="rec-badge ci">CI</span><span class="rec-name">Deactivate Legacy_Engagement & Campaign_ROI_Calc</span></div>' +
+    '<div class="rec-body"><code>Legacy_Engagement</code> is a duplicate of Email_Engage_Score. <code>Campaign_ROI_Calc</code> is not referenced by any segment or activation. Both burn credits with zero value.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Wasted</div><div class="cost-value" style="color:#ef5350">26,073 cr</div><div class="cost-detail">per month on unused CIs</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">100%</div><div class="cost-detail green">26,073 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Deactivate Both</button><button class="rec-btn secondary">Dismiss</button></div></div></div>', 500);
+
+  nextBtn.disabled = false; currentStep = 5; setDots(5);
+}
+
+async function step6() {
+  statusStep.textContent = 'Step 6: Audit Segments';
+  nextBtn.disabled = true; setDots(5);
+  addTyping('Auditing segment publish patterns and scan efficiency...');
+  await new Promise(r => setTimeout(r, 1200)); replaceTyping();
+
+  await addMsg(toolCallHTML('audit_segments()', 'datacloud', 'done',
+    '<table class="result-table">' +
+    '<tr><th>Segment</th><th>Publish</th><th>Rows Scanned</th><th>Qualifying</th><th>Scan Eff.</th><th>Credits/Mo</th><th>Status</th></tr>' +
+    '<tr><td>High_Value_Outdoor</td><td>Daily</td><td>50M</td><td>12.5K</td><td style="color:#ef5350">0.025%</td><td>30,000</td><td style="color:#4caf50">Active + Activated</td></tr>' +
+    '<tr><td>Churn_Risk_Segment</td><td>Daily</td><td>50M</td><td>8.2K</td><td style="color:#ef5350">0.016%</td><td>30,000</td><td style="color:#4caf50">Active + Activated</td></tr>' +
+    '<tr><td>Email_Reengagement</td><td>Daily</td><td>50M</td><td>89.2K</td><td style="color:#ff9800">0.178%</td><td>30,000</td><td style="color:#4caf50">Active + Activated</td></tr>' +
+    '<tr><td>VIP_Gold_Members</td><td>Daily</td><td>50M</td><td>28.9K</td><td style="color:#ef5350">0.058%</td><td>30,000</td><td style="color:#ff9800">Active — No activation</td></tr>' +
+    '<tr><td>Holiday_Promo_2025</td><td>Daily</td><td>50M</td><td>45.7K</td><td style="color:#ff9800">0.091%</td><td>30,000</td><td style="color:#ef5350">⚠ Past campaign — still publishing</td></tr>' +
+    '<tr><td>Test_Segment_v2</td><td>Hourly</td><td>50M</td><td>312</td><td style="color:#ef5350">0.001%</td><td>720,000</td><td style="color:#ef5350">⚠ Test segment — still active!</td></tr>' +
+    '<tr><td>Win_Back_Q4</td><td>Weekly</td><td>50M</td><td>22.1K</td><td style="color:#ff9800">0.044%</td><td>4,286</td><td style="color:#4caf50">Active + Activated</td></tr>' +
+    '<tr style="font-weight:600; border-top:1px solid var(--border-light)"><td colspan="5" style="text-align:right; color:var(--text-secondary)">Total Segment Credits/Month</td><td style="color:var(--text-bright)">874,286</td><td></td></tr>' +
+    '</table>', true), 500);
+
+  await addMsg('<div class="msg-agent"><div class="msg-agent-label">⚡ Agent — Segment Analysis</div>' +
+    '<div class="alert-box error"><div class="alert-icon">🔴</div><div class="alert-content">' +
+    '<div class="alert-title">Critical: Test segment burning 720,000 credits/month</div>' +
+    '<div class="alert-desc"><code>Test_Segment_v2</code> is set to <strong>Hourly</strong> publish, scanning 50M rows per run to qualify just <strong>312 records</strong>. This single test segment consumes <strong>82% of your entire segmentation budget</strong>.</div>' +
+    '</div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge high">Critical</span><span class="rec-badge seg">Segment</span><span class="rec-name">Deactivate Test_Segment_v2</span></div>' +
+    '<div class="rec-body">Development/test segment left running in production. Qualifies 312 records out of 50M scanned — scan efficiency of 0.001%.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Wasted</div><div class="cost-value" style="color:#ef5350">720,000 cr</div><div class="cost-detail">per month</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">100%</div><div class="cost-detail green">720,000 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Deactivate Now</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge high">High</span><span class="rec-badge seg">Segment</span><span class="rec-name">Deactivate Holiday_Promo_2025</span></div>' +
+    '<div class="rec-body">Campaign ended 5 months ago but segment is <strong>still publishing daily</strong>, scanning 50M rows for a promotion that no longer exists.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Wasted</div><div class="cost-value" style="color:#ef5350">30,000 cr</div><div class="cost-detail">per month</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">100%</div><div class="cost-detail green">30,000 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Deactivate</button><button class="rec-btn secondary">Keep as Draft</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge medium">Medium</span><span class="rec-badge seg">Segment</span><span class="rec-name">Switch VIP_Gold_Members to Weekly</span></div>' +
+    '<div class="rec-body">This segment has <strong>no activation target</strong> — published daily but never sent anywhere. Switch to <code>Weekly</code> to reduce scans by 77%.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Current</div><div class="cost-value" style="color:#ef5350">30,000 cr</div><div class="cost-detail">Daily × 30 runs</div></div>' +
+    '<div class="cost-box"><div class="cost-label">After</div><div class="cost-value" style="color:#81c784">4,286 cr</div><div class="cost-detail">Weekly × 4.3 runs</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">85.7%</div><div class="cost-detail green">25,714 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Switch to Weekly</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="alert-box info"><div class="alert-icon">💡</div><div class="alert-content">' +
+    '<div class="alert-title">Tip: Add upstream filters to reduce rows scanned</div>' +
+    '<div class="alert-desc">All segments scan <strong>50M rows</strong> (full dataset) but most qualify &lt;0.1%. Adding Data Space filters or restricting to profiles active in the last 12 months could cut scanned rows by <strong>40-60%</strong>.</div>' +
+    '</div></div></div>', 500);
+
+  nextBtn.disabled = false; currentStep = 6; setDots(6);
+}
+
+async function step7() {
+  statusStep.textContent = 'Step 7: Audit Activations';
+  nextBtn.disabled = true; setDots(6);
+  addTyping('Auditing activation targets and delivery modes...');
+  await new Promise(r => setTimeout(r, 1200)); replaceTyping();
+
+  await addMsg(toolCallHTML('audit_activations()', 'datacloud', 'done',
+    '<table class="result-table">' +
+    '<tr><th>Activation</th><th>Target</th><th>Mode</th><th>Schedule</th><th>Rows/Run</th><th>Credits/Mo</th><th>Issue</th></tr>' +
+    '<tr><td>Outdoor_to_SFMC</td><td>Marketing Cloud</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>12.5K</td><td style="color:#4caf50">4</td><td>—</td></tr>' +
+    '<tr><td>Churn_to_SFMC</td><td>Marketing Cloud</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>8.2K</td><td style="color:#4caf50">2</td><td>—</td></tr>' +
+    '<tr><td>Email_to_SFMC</td><td>Marketing Cloud</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>89.2K</td><td style="color:#4caf50">27</td><td>—</td></tr>' +
+    '<tr><td>VIP_to_Meta_Ads</td><td>Meta Ads</td><td style="color:#ef5350">Streaming</td><td>Continuous</td><td>28.9K</td><td style="color:#ef5350;font-weight:700">1,387,200</td><td style="color:#ef5350">⚠ Streaming!</td></tr>' +
+    '<tr><td>Winback_to_Google</td><td>Google Ads</td><td style="color:#4caf50">Batch</td><td>Weekly</td><td>22.1K</td><td style="color:#4caf50">1</td><td>—</td></tr>' +
+    '<tr><td>Holiday_to_SFMC</td><td>Marketing Cloud</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>45.7K</td><td style="color:#ef5350">14</td><td style="color:#ef5350">⚠ Dormant target</td></tr>' +
+    '<tr><td>Churn_to_Braze</td><td>Braze</td><td style="color:#4caf50">Batch</td><td>Daily</td><td>8.2K</td><td style="color:#ff9800">2</td><td style="color:#ff9800">Duplicate of Churn_to_SFMC</td></tr>' +
+    '<tr style="font-weight:600; border-top:1px solid var(--border-light)"><td colspan="5" style="text-align:right; color:var(--text-secondary)">Total Activation Credits/Month</td><td style="color:var(--text-bright)">1,387,250</td><td></td></tr>' +
+    '</table>', true), 500);
+
+  await addMsg('<div class="msg-agent"><div class="msg-agent-label">⚡ Agent — Activation Analysis</div>' +
+    '<div class="alert-box error"><div class="alert-icon">🔴</div><div class="alert-content">' +
+    '<div class="alert-title">Critical: Streaming Activation to Meta Ads — 1.38M credits/month</div>' +
+    '<div class="alert-desc"><code>VIP_to_Meta_Ads</code> uses <strong>Streaming DMO at 1,600 cr/1M rows</strong> — <strong>160x the cost of batch</strong>. Meta custom audiences sync every 24-48 hours anyway, so real-time push provides zero benefit.</div>' +
+    '</div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge high">Critical</span><span class="rec-badge act">Activation</span><span class="rec-name">Switch VIP_to_Meta_Ads to Batch Daily</span></div>' +
+    '<div class="rec-body">Meta\'s Custom Audience API processes uploads in batches regardless. Streaming at 1,600 cr/1M rows when a daily batch at 10 cr/1M delivers the same result.</div>' +
+    '<div class="cost-row"><div class="cost-box"><div class="cost-label">Current</div><div class="cost-value" style="color:#ef5350">1,387,200 cr</div><div class="cost-detail">Streaming × Continuous</div></div>' +
+    '<div class="cost-box"><div class="cost-label">After</div><div class="cost-value" style="color:#81c784">9 cr</div><div class="cost-detail">Batch × Daily</div></div>' +
+    '<div class="cost-box savings"><div class="cost-label green">Savings</div><div class="cost-value" style="color:#81c784">99.9%</div><div class="cost-detail green">1,387,191 cr saved</div></div></div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Switch to Batch</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge medium">Medium</span><span class="rec-badge act">Activation</span><span class="rec-name">Deactivate Holiday_to_SFMC</span></div>' +
+    '<div class="rec-body">Pushes <code>Holiday_Promo_2025</code> to Marketing Cloud daily, but campaign ended months ago. The SFMC journey it feeds has been paused since January.</div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Deactivate</button><button class="rec-btn secondary">Dismiss</button></div></div>' +
+    '<div class="rec-card"><div class="rec-header"><span class="rec-badge low">Low</span><span class="rec-badge act">Activation</span><span class="rec-name">Consolidate Churn_to_Braze with Churn_to_SFMC</span></div>' +
+    '<div class="rec-body">Both push the same <code>Churn_Risk_Segment</code> on the same schedule. If Braze is no longer your active engagement platform, deactivate the duplicate.</div>' +
+    '<div class="rec-action"><button class="rec-btn primary">Deactivate Braze</button><button class="rec-btn secondary">Keep Both</button></div></div></div>', 500);
+
+  nextBtn.disabled = false; currentStep = 7; setDots(7);
+}
+
+async function step8() {
+  statusStep.textContent = 'Step 8: Full Org Savings Summary';
+  nextBtn.disabled = true; setDots(7);
+  addTyping('Computing total credit impact across all areas...');
+  await new Promise(r => setTimeout(r, 1500)); replaceTyping();
+
+  await addMsg('<div class="msg-agent"><div class="msg-agent-label">⚡ Agent — Full Org Credit Optimization Report</div>' +
+    '<div class="health-cards">' +
+    '<div class="health-card" style="border-color:rgba(59,130,246,0.3)"><div class="health-card-title">Current Monthly Spend</div><div class="health-card-value" style="color:#60a5fa">5,147,348</div><div class="health-card-sub">Datastreams + CI + Segments + Activations</div></div>' +
+    '<div class="health-card" style="border-color:rgba(244,67,54,0.3)"><div class="health-card-title">Total Credits Wasted</div><div class="health-card-value val-bad">4,639,209</div><div class="health-card-sub">90.1% of total is recoverable</div></div>' +
+    '<div class="health-card" style="border-color:rgba(76,175,80,0.3)"><div class="health-card-title">Optimized Spend</div><div class="health-card-value val-good">508,139</div><div class="health-card-sub">credits after all recommendations</div></div>' +
+    '<div class="health-card" style="border-color:rgba(76,175,80,0.3)"><div class="health-card-title">Total Savings</div><div class="health-card-value val-good">90.1%</div><div class="health-card-sub">credit reduction achievable</div></div>' +
+    '</div>' +
+    '<div class="msg-agent-text" style="margin-top:6px;"><strong>Savings by Category:</strong></div>' +
+    '<div style="margin-top: 8px;">' +
+    '<div class="ds-health-row"><span class="ds-health-name" style="min-width:160px">Datastreams</span><div class="ds-health-bar"><div class="ds-health-fill fill-warn" style="width:6%"></div></div><span class="ds-health-score val-warn" style="min-width:110px;text-align:right">3,080 cr saved</span></div>' +
+    '<div class="ds-health-row"><span class="ds-health-name" style="min-width:160px">Calculated Insights</span><div class="ds-health-bar"><div class="ds-health-fill fill-purple" style="width:80%"></div></div><span class="ds-health-score" style="color:#ce93d8;min-width:110px;text-align:right">2,851,744 cr saved</span></div>' +
+    '<div class="ds-health-row"><span class="ds-health-name" style="min-width:160px">Segments</span><div class="ds-health-bar"><div class="ds-health-fill fill-blue" style="width:22%"></div></div><span class="ds-health-score" style="color:#64b5f6;min-width:110px;text-align:right">775,714 cr saved</span></div>' +
+    '<div class="ds-health-row"><span class="ds-health-name" style="min-width:160px">Activations</span><div class="ds-health-bar"><div class="ds-health-fill fill-teal" style="width:40%"></div></div><span class="ds-health-score" style="color:#4db6ac;min-width:110px;text-align:right">1,387,191 cr saved</span></div>' +
+    '</div></div>', 500);
+
+  await new Promise(r => setTimeout(r, 600));
+
+  await addMsg('<div class="msg-agent">' +
+    '<div style="background:var(--bg-tertiary); border:1px solid rgba(76,175,80,0.25); border-radius:8px; padding:14px 16px;">' +
+    '<div style="font-size:12px; font-weight:600; color:#81c784; margin-bottom:10px;">📊 Full Savings Breakdown — All Categories</div>' +
+    '<table class="result-table" style="margin:0;">' +
+    '<tr><th>Category</th><th>Recommendation</th><th>Impact</th><th>Credits Saved</th><th>% Saved</th></tr>' +
+    '<tr><td style="color:#ffb74d">DS</td><td>Product_Catalog → Monthly</td><td>High</td><td style="color:#81c784;font-weight:600">1,160</td><td style="color:#81c784">96.7%</td></tr>' +
+    '<tr><td style="color:#ffb74d">DS</td><td>Loyalty_Program → Weekly</td><td>High</td><td style="color:#81c784;font-weight:600">1,040</td><td style="color:#81c784">86.7%</td></tr>' +
+    '<tr><td style="color:#ffb74d">DS</td><td>Purchase_History → Tue+Fri</td><td>Medium</td><td style="color:#81c784;font-weight:600">880</td><td style="color:#81c784">73.3%</td></tr>' +
+    '<tr><td style="color:#ce93d8">CI</td><td>LTV_Score → Batch Daily</td><td style="color:#ef5350">Critical</td><td style="color:#81c784;font-weight:600">1,381,320</td><td style="color:#81c784">99.9%</td></tr>' +
+    '<tr><td style="color:#ce93d8">CI</td><td>Churn_Risk → Batch Daily</td><td style="color:#ef5350">Critical</td><td style="color:#81c784;font-weight:600">1,381,320</td><td style="color:#81c784">99.9%</td></tr>' +
+    '<tr><td style="color:#ce93d8">CI</td><td>AOV + Email → Daily</td><td style="color:#ff9800">Medium</td><td style="color:#81c784;font-weight:600">63,031</td><td style="color:#81c784">95.8%</td></tr>' +
+    '<tr><td style="color:#ce93d8">CI</td><td>Deactivate 2 unused CIs</td><td>Low</td><td style="color:#81c784;font-weight:600">26,073</td><td style="color:#81c784">100%</td></tr>' +
+    '<tr><td style="color:#64b5f6">Seg</td><td>Deactivate Test_Segment_v2</td><td style="color:#ef5350">Critical</td><td style="color:#81c784;font-weight:600">720,000</td><td style="color:#81c784">100%</td></tr>' +
+    '<tr><td style="color:#64b5f6">Seg</td><td>Deactivate Holiday_Promo_2025</td><td style="color:#ef5350">High</td><td style="color:#81c784;font-weight:600">30,000</td><td style="color:#81c784">100%</td></tr>' +
+    '<tr><td style="color:#64b5f6">Seg</td><td>VIP_Gold → Weekly</td><td style="color:#ff9800">Medium</td><td style="color:#81c784;font-weight:600">25,714</td><td style="color:#81c784">85.7%</td></tr>' +
+    '<tr><td style="color:#4db6ac">Act</td><td>Meta Ads → Batch Daily</td><td style="color:#ef5350">Critical</td><td style="color:#81c784;font-weight:600">1,387,191</td><td style="color:#81c784">99.9%</td></tr>' +
+    '<tr style="font-weight:700; border-top:2px solid var(--border-light)"><td colspan="3" style="text-align:right; color:var(--text-bright)">Total Monthly Savings</td><td style="color:#81c784;font-size:13px">5,017,729 cr</td><td style="color:#81c784;font-size:13px">90.1%</td></tr>' +
+    '</table></div></div>', 500);
+
+  await new Promise(r => setTimeout(r, 500));
+
+  await addMsg('<div class="msg-agent">' +
+    '<div class="alert-box success"><div class="alert-icon">💰</div><div class="alert-content">' +
+    '<div class="alert-title">Estimated Dollar Impact</div>' +
+    '<div class="alert-desc">At <strong>$500 per 100K credits</strong>: current spend <strong>~$25,737/month</strong> → optimized <strong>~$2,541/month</strong>. Potential saving of <strong>~$23,196/month ($278K/year)</strong>.</div>' +
+    '</div></div>' +
+    '<div class="alert-box info"><div class="alert-icon">⚡</div><div class="alert-content">' +
+    '<div class="alert-title">Quick Wins — 3 Changes, 15 Minutes, 95% of Savings</div>' +
+    '<div class="alert-desc">' +
+    '<strong>1.</strong> Switch 2 Streaming CIs to Batch (<strong>saves 2.76M cr</strong>)<br>' +
+    '<strong>2.</strong> Deactivate Test_Segment_v2 (<strong>saves 720K cr</strong>)<br>' +
+    '<strong>3.</strong> Switch Meta Ads activation to Batch (<strong>saves 1.39M cr</strong>)<br><br>' +
+    'These 3 changes alone recover <strong>95% of all savings</strong>.</div>' +
+    '</div></div>' +
+    '<div class="msg-agent-text" style="margin-top:8px;">Want me to apply these changes now, or export this report for review with your team?</div></div>', 600);
+
+  nextBtn.disabled = true;
+  nextBtn.textContent = '✓ Demo Complete';
+  resetBtn.disabled = false;
+  currentStep = 8;
+  setDots(8);
+  statusStep.textContent = 'Complete';
+}
+
+function advanceStep() {
+  if (currentStep === 0) step1();
+  else if (currentStep === 1) step2();
+  else if (currentStep === 2) step3();
+  else if (currentStep === 3) step4();
+  else if (currentStep === 4) step5();
+  else if (currentStep === 5) step6();
+  else if (currentStep === 6) step7();
+  else if (currentStep === 7) step8();
+}
+
+function resetDemo() {
+  msgContainer.innerHTML = '';
+  currentStep = 0;
+  nextBtn.disabled = false;
+  nextBtn.textContent = '▶ Start Demo';
+  resetBtn.disabled = true;
+  setDots(0);
+  statusStep.textContent = 'Ready';
+}
+
+document.querySelectorAll('.tool-call-header').forEach(h => {
+  h.addEventListener('click', () => h.parentElement.classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
